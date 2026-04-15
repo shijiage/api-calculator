@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API中转站综合性价比计算器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #020617;
+      --bg-card: #0f172a;
+      --bg-elevated: #1e293b;
+      --bg-input: #334155;
+      --primary: #6366f1;
+      --primary-light: #818cf8;
+      --accent: #22c55e;
+      --accent-light: #4ade80;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --pink: #ec4899;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: #334155;
+      --border-focus: #6366f1;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4), 0 2px 4px -2px rgba(0,0,0,0.3);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -4px rgba(0,0,0,0.3);
+      --shadow-glow: 0 0 20px rgba(99,102,241,0.15);
+      --transition-fast: 150ms cubic-bezier(0.4,0,0.2,1);
+      --transition-base: 250ms cubic-bezier(0.4,0,0.2,1);
+    }
+
+    body {
+      font-family: 'Fira Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 48px 24px;
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    /* Header */
+    .header { text-align: center; margin-bottom: 48px; }
+
+    .header-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; background: var(--bg-elevated);
+      border: 1px solid var(--border); border-radius: 50px;
+      font-size: 0.875rem; color: var(--text-secondary);
+      margin-bottom: 20px; font-family: 'Fira Code', monospace;
+    }
+
+    .header-badge::before {
+      content: ''; width: 8px; height: 8px;
+      background: var(--accent); border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .header h1 {
+      font-family: 'Fira Code', monospace;
+      font-size: clamp(1.75rem, 5vw, 2.5rem);
+      font-weight: 700; margin-bottom: 12px; letter-spacing: -0.02em;
+    }
+
+    .header p {
+      color: var(--text-secondary); font-size: 1.0625rem;
+      max-width: 680px; margin: 0 auto;
+    }
+
+    /* Cards */
+    .cards-wrapper {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 24px; margin-bottom: 32px;
+    }
+
+    .card {
+      background: var(--bg-card); border-radius: var(--radius-lg);
+      padding: 32px; box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      transition: transform var(--transition-base), box-shadow var(--transition-base);
+    }
+
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+
+    .card-header {
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 28px; padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .station-icon {
+      width: 56px; height: 56px; border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Fira Code', monospace; font-size: 1.5rem;
+      font-weight: 700; color: white; box-shadow: var(--shadow-md);
+      flex-shrink: 0;
+    }
+
+    .station-a .station-icon { background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); }
+    .station-b .station-icon { background: linear-gradient(135deg, #ec4899 0%, #be185d 100%); }
+
+    .card-title {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.25rem; font-weight: 600;
+    }
+
+    .card-subtitle { font-size: 0.875rem; color: var(--text-secondary); margin-top: 2px; }
+
+    .section-title {
+      font-family: 'Fira Code', monospace; font-size: 0.75rem;
+      font-weight: 600; color: var(--primary-light);
+      text-transform: uppercase; letter-spacing: 0.1em;
+      margin: 24px 0 14px 0; display: flex; align-items: center; gap: 10px;
+    }
+
+    .section-title::before {
+      content: ''; width: 4px; height: 16px;
+      background: linear-gradient(180deg, var(--primary) 0%, var(--primary-light) 100%);
+      border-radius: 2px;
+    }
+
+    .section-title.green::before {
+      background: linear-gradient(180deg, var(--accent) 0%, var(--accent-light) 100%);
+    }
+
+    .section-title.green { color: var(--accent-light); }
+
+    /* Inputs */
+    .input-group { margin-bottom: 12px; }
+
+    .input-label {
+      display: block; font-size: 0.8125rem;
+      font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;
+    }
+
+    .input-wrapper { position: relative; }
+
+    .input-field {
+      width: 100%; padding: 12px 14px;
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      font-family: 'Fira Code', monospace; font-size: 0.9375rem;
+      font-weight: 500; transition: all var(--transition-fast);
+      background: var(--bg-input); color: var(--text-primary);
+    }
+
+    .input-field:hover { border-color: var(--text-muted); }
+
+    .input-field:focus {
+      outline: none; border-color: var(--border-focus);
+      box-shadow: 0 0 0 4px rgba(99,102,241,0.15);
+    }
+
+    .input-field::placeholder { color: var(--text-muted); opacity: 0.7; }
+
+    .input-suffix {
+      position: absolute; right: 14px; top: 50%;
+      transform: translateY(-50%); font-family: 'Fira Code', monospace;
+      color: var(--text-muted); font-size: 0.8125rem; font-weight: 500;
+    }
+
+    .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .input-row-4 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 10px; align-items: end;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 10px; margin-top: 20px; padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat-item {
+      text-align: center; padding: 14px 10px;
+      background: var(--bg-elevated); border-radius: var(--radius-md);
+      border: 1px solid var(--border); transition: border-color var(--transition-fast);
+    }
+
+    .stat-item:hover { border-color: var(--text-muted); }
+
+    .stat-value {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.25rem; font-weight: 700;
+    }
+
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.primary { color: var(--primary-light); }
+    .stat-value.pink { color: var(--pink); }
+    .stat-value.danger { color: var(--danger); }
+
+    .stat-label {
+      font-size: 0.6875rem; color: var(--text-secondary);
+      margin-top: 4px; font-weight: 500;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 8px 16px; border: none; border-radius: var(--radius-sm);
+      font-family: 'Fira Sans', sans-serif; font-size: 0.8125rem;
+      font-weight: 600; cursor: pointer; transition: all var(--transition-fast);
+      position: relative; overflow: hidden;
+    }
+
+    .btn::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+      opacity: 0; transition: opacity var(--transition-fast);
+    }
+
+    .btn:hover::after { opacity: 1; }
+
+    .btn-primary {
+      background: var(--accent); color: var(--bg);
+      box-shadow: 0 4px 14px rgba(34,197,94,0.3);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-light); transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(34,197,94,0.4);
+    }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.1); color: var(--danger);
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger); color: white; border-color: var(--danger);
+    }
+
+    /* History list */
+    .history-header {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 10px; margin-top: 16px;
+    }
+
+    .history-count {
+      font-size: 0.8rem; color: var(--text-secondary);
+      font-family: 'Fira Code', monospace;
+    }
+
+    .history-list {
+      max-height: 280px; overflow-y: auto;
+      background: var(--bg-elevated); border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.8fr auto;
+      gap: 8px; padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Fira Code', monospace; font-size: 0.75rem;
+      align-items: center; transition: background var(--transition-fast);
+    }
+
+    .history-item:hover { background: rgba(255,255,255,0.02); }
+    .history-item:last-child { border-bottom: none; }
+
+    .history-item-header {
+      font-weight: 600; color: var(--text-muted);
+      font-size: 0.625rem; text-transform: uppercase;
+      letter-spacing: 0.05em; background: var(--bg-input);
+    }
+
+    .history-item-header:hover { background: var(--bg-input); }
+
+    .history-empty {
+      padding: 28px 20px; text-align: center;
+      color: var(--text-muted); font-size: 0.8125rem;
+    }
+
+    .history-total {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.8fr auto;
+      gap: 8px; padding: 12px 14px;
+      background: rgba(99,102,241,0.08); border-top: 1px solid var(--border);
+      font-family: 'Fira Code', monospace; font-weight: 600;
+      font-size: 0.75rem; color: var(--text-primary);
+    }
+
+    .delete-btn {
+      color: var(--danger); cursor: pointer; font-size: 1.125rem;
+      padding: 2px; width: 24px; height: 24px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: var(--radius-sm); transition: all var(--transition-fast);
+    }
+
+    .delete-btn:hover { background: rgba(239,68,68,0.1); }
+
+    /* Comparison Card */
+    .comparison-card {
+      background: var(--bg-card); border-radius: var(--radius-lg);
+      padding: 40px 32px; box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border); position: relative; overflow: hidden;
+    }
+
+    .comparison-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 50%, var(--pink) 100%);
+    }
+
+    .comparison-header { text-align: center; margin-bottom: 32px; }
+
+    .comparison-header h2 {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.5rem; font-weight: 700; margin-bottom: 20px;
+    }
+
+    .winner-badge {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 28px; border-radius: 50px;
+      font-family: 'Fira Sans', sans-serif; font-weight: 700;
+      font-size: 1.125rem; box-shadow: var(--shadow-md);
+      transition: transform var(--transition-base);
+    }
+
+    .winner-badge:hover { transform: scale(1.02); }
+
+    .winner-badge.station-a-win {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white;
+    }
+
+    .winner-badge.station-b-win {
+      background: linear-gradient(135deg, #ec4899 0%, #be185d 100%); color: white;
+    }
+
+    .winner-badge.tie {
+      background: var(--bg-elevated); color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .comparison-details {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;
+    }
+
+    .comparison-item {
+      padding: 20px 16px; background: var(--bg-elevated);
+      border-radius: var(--radius-md); text-align: center;
+      border: 1px solid var(--border); transition: all var(--transition-fast);
+    }
+
+    .comparison-item:hover { border-color: var(--text-muted); transform: translateY(-2px); }
+
+    .comparison-item.highlight {
+      border-color: var(--accent); background: rgba(34,197,94,0.05);
+      box-shadow: 0 0 20px rgba(34,197,94,0.1);
+    }
+
+    .comparison-value {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.5rem; font-weight: 700; margin-bottom: 6px;
+    }
+
+    .comparison-value.better { color: var(--accent); }
+    .comparison-value.worse { color: var(--danger); }
+    .comparison-value.neutral { color: var(--primary-light); }
+
+    .comparison-label {
+      font-size: 0.8125rem; color: var(--text-secondary); font-weight: 500;
+    }
+
+    .comparison-sublabel {
+      font-size: 0.6875rem; color: var(--text-muted); margin-top: 2px;
+      font-family: 'Fira Code', monospace;
+    }
+
+    .savings-card {
+      background: linear-gradient(135deg, rgba(34,197,94,0.15) 0%, rgba(34,197,94,0.05) 100%);
+      border: 1px solid rgba(34,197,94,0.3); border-radius: var(--radius-lg);
+      padding: 28px 24px; margin-top: 24px; text-align: center;
+      position: relative; overflow: hidden;
+    }
+
+    .savings-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+    }
+
+    .savings-amount {
+      font-family: 'Fira Code', monospace; font-size: 2.5rem;
+      font-weight: 700; color: var(--accent); margin-bottom: 8px;
+      text-shadow: 0 0 30px rgba(34,197,94,0.3);
+    }
+
+    .savings-text {
+      font-size: 1rem; color: var(--text-secondary); font-weight: 500;
+    }
+
+    .formula-hint {
+      background: var(--bg-elevated); border-radius: var(--radius-md);
+      padding: 20px 24px; margin-top: 24px;
+      font-family: 'Fira Code', monospace; font-size: 0.8125rem;
+      color: var(--text-secondary); border: 1px solid var(--border); line-height: 1.8;
+    }
+
+    .formula-hint strong { color: var(--accent); font-weight: 600; }
+
+    /* Scrollbar */
+    .history-list::-webkit-scrollbar { width: 6px; }
+    .history-list::-webkit-scrollbar-track { background: transparent; }
+    .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .history-list::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Test Questions Panel */
+    .test-panel {
+      background: var(--bg-card); border-radius: var(--radius-lg);
+      border: 1px solid var(--border); margin-bottom: 32px;
+      box-shadow: var(--shadow-lg); overflow: hidden;
+    }
+
+    .test-panel-toggle {
+      width: 100%; padding: 20px 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: none; border: none; cursor: pointer;
+      color: var(--text-primary); transition: background var(--transition-fast);
+    }
+
+    .test-panel-toggle:hover { background: var(--bg-elevated); }
+
+    .test-panel-toggle-left {
+      display: flex; align-items: center; gap: 14px;
+    }
+
+    .test-panel-toggle-icon {
+      width: 44px; height: 44px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--warning) 0%, #d97706 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem; flex-shrink: 0;
+    }
+
+    .test-panel-toggle-title {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.125rem; font-weight: 600;
+    }
+
+    .test-panel-toggle-subtitle {
+      font-size: 0.8125rem; color: var(--text-secondary); margin-top: 2px;
+    }
+
+    .test-panel-arrow {
+      font-size: 1.25rem; color: var(--text-muted);
+      transition: transform var(--transition-base);
+      font-family: 'Fira Code', monospace;
+    }
+
+    .test-panel.open .test-panel-arrow { transform: rotate(180deg); }
+
+    .test-panel-body {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .test-panel.open .test-panel-body { max-height: 2000px; }
+
+    .test-panel-content {
+      padding: 0 28px 28px;
+    }
+
+    .test-panel-desc {
+      font-size: 0.875rem; color: var(--text-secondary);
+      margin-bottom: 20px; line-height: 1.7;
+      padding: 14px 18px; background: var(--bg-elevated);
+      border-radius: var(--radius-md); border-left: 3px solid var(--warning);
+    }
+
+    .test-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
+
+    .test-card {
+      background: var(--bg-elevated); border-radius: var(--radius-md);
+      border: 1px solid var(--border); padding: 18px;
+      transition: all var(--transition-fast); position: relative;
+    }
+
+    .test-card:hover {
+      border-color: var(--text-muted); transform: translateY(-1px);
+    }
+
+    .test-card-top {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .test-badge {
+      font-family: 'Fira Code', monospace; font-size: 0.6875rem;
+      font-weight: 600; padding: 3px 10px; border-radius: 50px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+
+    .test-badge.light {
+      background: rgba(34,197,94,0.12); color: var(--accent-light);
+    }
+
+    .test-badge.medium {
+      background: rgba(245,158,11,0.12); color: var(--warning);
+    }
+
+    .test-badge.heavy {
+      background: rgba(239,68,68,0.12); color: var(--danger);
+    }
+
+    .test-badge.code {
+      background: rgba(99,102,241,0.12); color: var(--primary-light);
+    }
+
+    .test-number {
+      font-family: 'Fira Code', monospace; font-size: 0.6875rem;
+      color: var(--text-muted); font-weight: 600;
+    }
+
+    .test-question {
+      font-size: 0.875rem; color: var(--text-primary);
+      line-height: 1.6; margin-bottom: 12px;
+      display: -webkit-box; -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    .test-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+    }
+
+    .test-tokens-est {
+      font-family: 'Fira Code', monospace; font-size: 0.6875rem;
+      color: var(--text-muted);
+    }
+
+    .test-copy-btn {
+      padding: 5px 14px; background: var(--bg-input);
+      border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text-secondary); font-size: 0.75rem;
+      font-family: 'Fira Code', monospace; cursor: pointer;
+      transition: all var(--transition-fast); flex-shrink: 0;
+    }
+
+    .test-copy-btn:hover {
+      border-color: var(--primary); color: var(--primary-light);
+      background: rgba(99,102,241,0.1);
+    }
+
+    .test-copy-btn.copied {
+      border-color: var(--accent); color: var(--accent);
+      background: rgba(34,197,94,0.1);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      body { padding: 24px 16px; }
+      .header { margin-bottom: 32px; }
+      .cards-wrapper { grid-template-columns: 1fr; gap: 16px; }
+      .card { padding: 24px; }
+      .input-row { grid-template-columns: 1fr; }
+      .input-row-4 { grid-template-columns: 1fr 1fr; }
+      .comparison-details { grid-template-columns: 1fr 1fr; }
+      .savings-amount { font-size: 2rem; }
+      .test-grid { grid-template-columns: 1fr; }
+      .test-panel-content { padding: 0 20px 20px; }
+      .test-panel-toggle { padding: 16px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-badge">Live Calculator v3</div>
+      <h1>API中转站综合性价比计算器</h1>
+      <p>直接录入每个中转站的实际消耗数据，真实对比人民币花费</p>
+    </div>
+
+    <!-- ============ 测试题面板 ============ -->
+    <div class="test-panel open" id="test-panel">
+      <button class="test-panel-toggle" onclick="toggleTestPanel()">
+        <div class="test-panel-toggle-left">
+          <div class="test-panel-toggle-icon">📝</div>
+          <div>
+            <div class="test-panel-toggle-title">Token 消耗测试题</div>
+            <div class="test-panel-toggle-subtitle">复制同一道题分别发给两个中转站，再把日志数据填回下方对比</div>
+          </div>
+        </div>
+        <span class="test-panel-arrow">▼</span>
+      </button>
+      <div class="test-panel-body">
+        <div class="test-panel-content">
+          <div class="test-panel-desc">
+            <strong>使用方法：</strong>点击「复制」将题目发送给两个中转站的 API，然后把日志里的 输入Tokens、输出Tokens、消耗额度($) 分别填到下方 A站和 B站。同一道题在不同站的消耗和扣费通常不同，这就是对比的意义。
+          </div>
+          <div class="test-grid" id="test-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cards-wrapper">
+      <!-- ============ 中转站A ============ -->
+      <div class="card station-a" id="card-a">
+        <div class="card-header">
+          <div class="station-icon">A</div>
+          <div>
+            <div class="card-title">中转站 A</div>
+            <div class="card-subtitle">充值比例 + 实际使用记录</div>
+          </div>
+        </div>
+
+        <div class="section-title">充值比例</div>
+        <div class="input-row">
+          <div class="input-group">
+            <label class="input-label">充值金额</label>
+            <div class="input-wrapper">
+              <input type="number" class="input-field" id="a-cny" placeholder="20" value="20" min="0" step="0.01">
+              <span class="input-suffix">CNY</span>
+            </div>
+          </div>
+          <div class="input-group">
+            <label class="input-label">获得额度</label>
+            <div class="input-wrapper">
+              <input type="number" class="input-field" id="a-balance" placeholder="100" value="100" min="0" step="0.01">
+              <span class="input-suffix">$</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title green">添加使用记录</div>
+        <div class="input-row-4">
+          <div class="input-group">
+            <label class="input-label">输入 Tokens</label>
+            <input type="number" class="input-field" id="a-rec-input" placeholder="15000" min="0">
+          </div>
+          <div class="input-group">
+            <label class="input-label">输出 Tokens</label>
+            <input type="number" class="input-field" id="a-rec-output" placeholder="3000" min="0">
+          </div>
+          <div class="input-group">
+            <label class="input-label">消耗额度 ($)</label>
+            <input type="number" class="input-field" id="a-rec-cost" placeholder="0.0120" min="0" step="0.0001">
+          </div>
+          <div class="input-group" style="display:flex;align-items:flex-end;">
+            <button class="btn btn-primary" onclick="addRecord('a')" style="width:100%;height:44px;">+</button>
+          </div>
+        </div>
+
+        <div class="history-header">
+          <span class="history-count" id="a-count">0 条记录</span>
+          <button class="btn btn-danger" onclick="clearRecords('a')">清空</button>
+        </div>
+
+        <div class="history-list" id="a-list">
+          <div class="history-empty">从中转站日志复制数据到这里</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-value primary" id="a-rate">0.20</div>
+            <div class="stat-label">充值比例 (CNY/$)</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value accent" id="a-real-cost">¥0.00</div>
+            <div class="stat-label">实际人民币花费</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="a-consumed">$0.0000</div>
+            <div class="stat-label">已消耗额度</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="a-per1k">¥0.0000</div>
+            <div class="stat-label">每1K Tokens均价</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 中转站B ============ -->
+      <div class="card station-b" id="card-b">
+        <div class="card-header">
+          <div class="station-icon">B</div>
+          <div>
+            <div class="card-title">中转站 B</div>
+            <div class="card-subtitle">充值比例 + 实际使用记录</div>
+          </div>
+        </div>
+
+        <div class="section-title">充值比例</div>
+        <div class="input-row">
+          <div class="input-group">
+            <label class="input-label">充值金额</label>
+            <div class="input-wrapper">
+              <input type="number" class="input-field" id="b-cny" placeholder="20" value="20" min="0" step="0.01">
+              <span class="input-suffix">CNY</span>
+            </div>
+          </div>
+          <div class="input-group">
+            <label class="input-label">获得额度</label>
+            <div class="input-wrapper">
+              <input type="number" class="input-field" id="b-balance" placeholder="20" value="20" min="0" step="0.01">
+              <span class="input-suffix">$</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title green">添加使用记录</div>
+        <div class="input-row-4">
+          <div class="input-group">
+            <label class="input-label">输入 Tokens</label>
+            <input type="number" class="input-field" id="b-rec-input" placeholder="15000" min="0">
+          </div>
+          <div class="input-group">
+            <label class="input-label">输出 Tokens</label>
+            <input type="number" class="input-field" id="b-rec-output" placeholder="3000" min="0">
+          </div>
+          <div class="input-group">
+            <label class="input-label">消耗额度 ($)</label>
+            <input type="number" class="input-field" id="b-rec-cost" placeholder="0.0096" min="0" step="0.0001">
+          </div>
+          <div class="input-group" style="display:flex;align-items:flex-end;">
+            <button class="btn btn-primary" onclick="addRecord('b')" style="width:100%;height:44px;">+</button>
+          </div>
+        </div>
+
+        <div class="history-header">
+          <span class="history-count" id="b-count">0 条记录</span>
+          <button class="btn btn-danger" onclick="clearRecords('b')">清空</button>
+        </div>
+
+        <div class="history-list" id="b-list">
+          <div class="history-empty">从中转站日志复制数据到这里</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-value pink" id="b-rate">1.00</div>
+            <div class="stat-label">充值比例 (CNY/$)</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value accent" id="b-real-cost">¥0.00</div>
+            <div class="stat-label">实际人民币花费</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="b-consumed">$0.0000</div>
+            <div class="stat-label">已消耗额度</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="b-per1k">¥0.0000</div>
+            <div class="stat-label">每1K Tokens均价</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 综合对比 ============ -->
+    <div class="comparison-card">
+      <div class="comparison-header">
+        <h2>综合对比结果</h2>
+        <div class="winner-badge tie" id="winner-badge">
+          <span id="winner-text">请添加使用记录</span>
+        </div>
+      </div>
+
+      <div class="comparison-details">
+        <div class="comparison-item" id="comp-item-a">
+          <div class="comparison-value neutral" id="comp-a-total">¥0.00</div>
+          <div class="comparison-label">A站 总人民币花费</div>
+          <div class="comparison-sublabel" id="comp-a-detail">0 条记录 · $0 额度</div>
+        </div>
+        <div class="comparison-item" id="comp-item-b">
+          <div class="comparison-value neutral" id="comp-b-total">¥0.00</div>
+          <div class="comparison-label">B站 总人民币花费</div>
+          <div class="comparison-sublabel" id="comp-b-detail">0 条记录 · $0 额度</div>
+        </div>
+        <div class="comparison-item">
+          <div class="comparison-value neutral" id="comp-a-per1k">¥0.00</div>
+          <div class="comparison-label">A站 每1K Tokens均价</div>
+          <div class="comparison-sublabel">人民币/1K tokens</div>
+        </div>
+        <div class="comparison-item">
+          <div class="comparison-value neutral" id="comp-b-per1k">¥0.00</div>
+          <div class="comparison-label">B站 每1K Tokens均价</div>
+          <div class="comparison-sublabel">人民币/1K tokens</div>
+        </div>
+      </div>
+
+      <div class="savings-card">
+        <div class="savings-amount" id="savings-amount">¥0.00</div>
+        <div class="savings-text" id="savings-text">添加使用记录后显示对比结果</div>
+      </div>
+
+      <div class="formula-hint">
+        <strong>核心算法：</strong><br>
+        ① 每条记录的人民币花费 = 消耗额度($) × 充值比例(CNY/$)<br>
+        ② 充值比例 = 充值金额(¥) ÷ 获得额度($)&nbsp;&nbsp;（例: ¥20→$100 = 0.20, ¥20→$20 = 1.00）<br>
+        ③ 总花费 = 所有记录的人民币花费之和<br>
+        ④ 每1K Tokens均价 = 总人民币花费 ÷ 总Tokens × 1000<br>
+        <strong>对比方式：</strong>用每1K Tokens均价(CNY)来公平对比，不受记录数量差异影响
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================
+    // 测试题数据
+    // ============================
+    const testQuestions = [
+      {
+        id: 1, level: 'light', levelText: '轻量',
+        question: '用一句话解释什么是API中转站。',
+        estimate: '~50入 / ~100出',
+      },
+      {
+        id: 2, level: 'light', levelText: '轻量',
+        question: '请将以下英文翻译成中文：The quick brown fox jumps over the lazy dog.',
+        estimate: '~40入 / ~60出',
+      },
+      {
+        id: 3, level: 'medium', levelText: '中等',
+        question: '请详细解释 HTTP 和 HTTPS 的区别，包括工作原理、安全性、性能影响，以及为什么现代网站都推荐使用 HTTPS。',
+        estimate: '~80入 / ~800出',
+      },
+      {
+        id: 4, level: 'medium', levelText: '中等',
+        question: '请列出 10 个常用的 Linux 命令，并分别说明它们的用途和至少 2 个常用参数的含义。',
+        estimate: '~60入 / ~1000出',
+      },
+      {
+        id: 5, level: 'code', levelText: '代码',
+        question: '用 Python 写一个完整的 Todo List 命令行程序，支持添加、删除、标记完成、列出所有任务，数据用 JSON 文件存储。请包含完整代码和使用说明。',
+        estimate: '~80入 / ~2000出',
+      },
+      {
+        id: 6, level: 'code', levelText: '代码',
+        question: '用 JavaScript 实现一个 LRU Cache 类，支持 get 和 put 操作，时间复杂度 O(1)。请包含完整代码、注释和测试用例。',
+        estimate: '~70入 / ~1500出',
+      },
+      {
+        id: 7, level: 'heavy', levelText: '重度',
+        question: '请写一篇关于"人工智能对教育行业影响"的深度分析文章，要求不少于 1500 字，包含以下方面：1) AI 在教育中的现有应用；2) 对教师角色的影响；3) 个性化学习的可能性；4) 潜在风险与挑战；5) 未来 5 年的发展预测。每个方面都需要有具体例子。',
+        estimate: '~150入 / ~4000出',
+      },
+      {
+        id: 8, level: 'heavy', levelText: '重度',
+        question: '请设计一个完整的在线书店系统的数据库方案，包括：1) 所有表的建表 SQL（MySQL）；2) 表之间的关系说明；3) 至少 10 个常用业务查询 SQL；4) 索引优化建议；5) 分库分表方案。要求覆盖用户、商品、订单、支付、评论、推荐等模块。',
+        estimate: '~120入 / ~5000出',
+      },
+    ];
+
+    // ============================
+    // 渲染测试题
+    // ============================
+    function renderTestQuestions() {
+      const grid = document.getElementById('test-grid');
+      grid.innerHTML = testQuestions.map(q => `
+        <div class="test-card">
+          <div class="test-card-top">
+            <span class="test-badge ${q.level}">${q.levelText}</span>
+            <span class="test-number">#${q.id}</span>
+          </div>
+          <div class="test-question">${q.question}</div>
+          <div class="test-meta">
+            <span class="test-tokens-est">${q.estimate}</span>
+            <button class="test-copy-btn" id="copy-btn-${q.id}" onclick="copyQuestion(${q.id})">复制</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function copyQuestion(id) {
+      const q = testQuestions.find(t => t.id === id);
+      if (!q) return;
+      navigator.clipboard.writeText(q.question).then(() => {
+        const btn = document.getElementById(`copy-btn-${id}`);
+        btn.textContent = '已复制';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = '复制';
+          btn.classList.remove('copied');
+        }, 2000);
+      });
+    }
+
+    function toggleTestPanel() {
+      document.getElementById('test-panel').classList.toggle('open');
+    }
+
+    // 初始化测试题
+    renderTestQuestions();
+
+    // ============================
+    // 数据
+    // ============================
+    const data = { a: [], b: [] };
+
+    // ============================
+    // 获取站点充值比例
+    // ============================
+    function getRate(station) {
+      const cny = parseFloat(document.getElementById(`${station}-cny`).value) || 0;
+      const balance = parseFloat(document.getElementById(`${station}-balance`).value) || 1;
+      return { cny, balance, rate: cny / balance };
+    }
+
+    // ============================
+    // 添加记录
+    // ============================
+    function addRecord(station) {
+      const inputTokens = parseInt(document.getElementById(`${station}-rec-input`).value) || 0;
+      const outputTokens = parseInt(document.getElementById(`${station}-rec-output`).value) || 0;
+      const cost = parseFloat(document.getElementById(`${station}-rec-cost`).value) || 0;
+
+      if (cost <= 0) {
+        alert('请填写消耗额度（$）');
+        return;
+      }
+
+      data[station].push({
+        id: Date.now() + Math.random(),
+        inputTokens,
+        outputTokens,
+        cost, // 实际消耗的美元额度
+      });
+
+      // 清空输入
+      document.getElementById(`${station}-rec-input`).value = '';
+      document.getElementById(`${station}-rec-output`).value = '';
+      document.getElementById(`${station}-rec-cost`).value = '';
+
+      render();
+    }
+
+    function deleteRecord(station, id) {
+      data[station] = data[station].filter(r => r.id !== id);
+      render();
+    }
+
+    function clearRecords(station) {
+      data[station] = [];
+      render();
+    }
+
+    // ============================
+    // 渲染
+    // ============================
+    function render() {
+      const resultA = renderStation('a');
+      const resultB = renderStation('b');
+      renderComparison(resultA, resultB);
+    }
+
+    function renderStation(station) {
+      const { cny, balance, rate } = getRate(station);
+      const records = data[station];
+
+      // 统计
+      let totalCost = 0;     // 总消耗额度 ($)
+      let totalTokens = 0;   // 总 tokens
+
+      records.forEach(r => {
+        totalCost += r.cost;
+        totalTokens += r.inputTokens + r.outputTokens;
+      });
+
+      const totalCny = totalCost * rate;                                   // 总人民币
+      const per1kCny = totalTokens > 0 ? (totalCny / totalTokens) * 1000 : 0;  // 每1K均价
+
+      // 渲染列表
+      const list = document.getElementById(`${station}-list`);
+      const count = document.getElementById(`${station}-count`);
+      count.textContent = `${records.length} 条记录`;
+
+      if (records.length === 0) {
+        list.innerHTML = '<div class="history-empty">从中转站日志复制数据到这里</div>';
+      } else {
+        let html = `
+          <div class="history-item history-item-header">
+            <span>Tokens (入/出)</span>
+            <span>消耗额度</span>
+            <span>人民币</span>
+            <span></span>
+          </div>
+        `;
+
+        records.forEach(r => {
+          const cnyCost = r.cost * rate;
+          const tokensStr = (r.inputTokens > 0 || r.outputTokens > 0)
+            ? `${r.inputTokens.toLocaleString()} / ${r.outputTokens.toLocaleString()}`
+            : '-';
+          html += `
+            <div class="history-item">
+              <span>${tokensStr}</span>
+              <span>$${r.cost.toFixed(4)}</span>
+              <span style="color:var(--accent)">¥${cnyCost.toFixed(4)}</span>
+              <span class="delete-btn" onclick="deleteRecord('${station}', ${r.id})">×</span>
+            </div>
+          `;
+        });
+
+        html += `
+          <div class="history-total">
+            <span>合计 ${records.length} 条 · ${totalTokens.toLocaleString()} T</span>
+            <span>$${totalCost.toFixed(4)}</span>
+            <span style="color:var(--accent)">¥${totalCny.toFixed(4)}</span>
+            <span></span>
+          </div>
+        `;
+
+        list.innerHTML = html;
+      }
+
+      // 更新统计卡片
+      document.getElementById(`${station}-rate`).textContent = rate.toFixed(2);
+      document.getElementById(`${station}-consumed`).textContent = '$' + totalCost.toFixed(4);
+      document.getElementById(`${station}-real-cost`).textContent = '¥' + totalCny.toFixed(2);
+      document.getElementById(`${station}-per1k`).textContent = '¥' + per1kCny.toFixed(4);
+
+      return { totalCost, totalCny, totalTokens, per1kCny, rate, records: records.length };
+    }
+
+    function renderComparison(a, b) {
+      const hasA = a.records > 0;
+      const hasB = b.records > 0;
+
+      // 总花费
+      document.getElementById('comp-a-total').textContent = '¥' + a.totalCny.toFixed(2);
+      document.getElementById('comp-a-detail').textContent = `${a.records} 条记录 · $${a.totalCost.toFixed(4)} 额度`;
+      document.getElementById('comp-b-total').textContent = '¥' + b.totalCny.toFixed(2);
+      document.getElementById('comp-b-detail').textContent = `${b.records} 条记录 · $${b.totalCost.toFixed(4)} 额度`;
+
+      // 每1K均价
+      document.getElementById('comp-a-per1k').textContent = '¥' + a.per1kCny.toFixed(4);
+      document.getElementById('comp-b-per1k').textContent = '¥' + b.per1kCny.toFixed(4);
+
+      // 颜色标记
+      const compATotal = document.getElementById('comp-a-total');
+      const compBTotal = document.getElementById('comp-b-total');
+      const compA1k = document.getElementById('comp-a-per1k');
+      const compB1k = document.getElementById('comp-b-per1k');
+      const itemA = document.getElementById('comp-item-a');
+      const itemB = document.getElementById('comp-item-b');
+
+      // 重置
+      compATotal.className = 'comparison-value neutral';
+      compBTotal.className = 'comparison-value neutral';
+      compA1k.className = 'comparison-value neutral';
+      compB1k.className = 'comparison-value neutral';
+      itemA.className = 'comparison-item';
+      itemB.className = 'comparison-item';
+
+      // 用每1K均价来判断谁更便宜（更公平，不受记录数影响）
+      const badge = document.getElementById('winner-badge');
+      const text = document.getElementById('winner-text');
+      const savingsText = document.getElementById('savings-text');
+      const savingsAmount = document.getElementById('savings-amount');
+
+      if (!hasA && !hasB) {
+        badge.className = 'winner-badge tie';
+        text.textContent = '请添加使用记录';
+        savingsAmount.textContent = '¥0.00';
+        savingsText.textContent = '添加使用记录后显示对比结果';
+        return;
+      }
+
+      if (!hasA || !hasB) {
+        badge.className = 'winner-badge tie';
+        text.textContent = hasA ? '请为B站添加记录以对比' : '请为A站添加记录以对比';
+        savingsAmount.textContent = '¥0.00';
+        savingsText.textContent = '两站都需要有记录才能对比';
+        return;
+      }
+
+      // 两站都有数据，用每1K Tokens均价对比
+      if (a.per1kCny < b.per1kCny) {
+        // A更便宜
+        const pct = ((b.per1kCny - a.per1kCny) / b.per1kCny * 100).toFixed(1);
+        badge.className = 'winner-badge station-a-win';
+        text.textContent = `A站更划算，每1K Tokens便宜 ${pct}%`;
+
+        compA1k.className = 'comparison-value better';
+        compB1k.className = 'comparison-value worse';
+        itemA.className = 'comparison-item highlight';
+
+        // 假设用B站的总token量，改用A站能省多少
+        const savingPerToken = b.per1kCny - a.per1kCny;
+        const totalSaving = (savingPerToken / 1000) * b.totalTokens;
+        savingsAmount.textContent = '¥' + totalSaving.toFixed(2);
+        savingsText.textContent = `若B站的 ${b.totalTokens.toLocaleString()} Tokens 改用A站，可节省`;
+      } else if (b.per1kCny < a.per1kCny) {
+        // B更便宜
+        const pct = ((a.per1kCny - b.per1kCny) / a.per1kCny * 100).toFixed(1);
+        badge.className = 'winner-badge station-b-win';
+        text.textContent = `B站更划算，每1K Tokens便宜 ${pct}%`;
+
+        compA1k.className = 'comparison-value worse';
+        compB1k.className = 'comparison-value better';
+        itemB.className = 'comparison-item highlight';
+
+        const savingPerToken = a.per1kCny - b.per1kCny;
+        const totalSaving = (savingPerToken / 1000) * a.totalTokens;
+        savingsAmount.textContent = '¥' + totalSaving.toFixed(2);
+        savingsText.textContent = `若A站的 ${a.totalTokens.toLocaleString()} Tokens 改用B站，可节省`;
+      } else {
+        badge.className = 'winner-badge tie';
+        text.textContent = '两站成本完全相同';
+        savingsAmount.textContent = '¥0.00';
+        savingsText.textContent = '无差异';
+      }
+    }
+
+    // ============================
+    // 事件绑定
+    // ============================
+    ['a', 'b'].forEach(station => {
+      document.getElementById(`${station}-cny`).addEventListener('input', render);
+      document.getElementById(`${station}-balance`).addEventListener('input', render);
+
+      // Enter 键快捷添加
+      ['rec-input', 'rec-output', 'rec-cost'].forEach(field => {
+        document.getElementById(`${station}-${field}`).addEventListener('keydown', e => {
+          if (e.key === 'Enter') addRecord(station);
+        });
+      });
+    });
+
+    // 初始渲染
+    render();
+  </script>
+</body>
+</html>
